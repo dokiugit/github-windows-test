@@ -25,6 +25,8 @@ jobs:
         run: |
           "hello from restored state $(Get-Date -Format o)" | Out-File C:\state\last-run.txt
           Get-Content C:\state\last-run.txt
+          Get-Command windows-mcp -ErrorAction SilentlyContinue | Select-Object Source
+          Get-Content C:\state\windows-mcp\status.txt, C:\state\tailremote\status.txt, C:\state\sap\status.txt -ErrorAction SilentlyContinue
       - name: Backup state back (always)
         if: always()
         shell: pwsh
