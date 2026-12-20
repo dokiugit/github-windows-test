@@ -1,0 +1,41 @@
+name: windows-with-backup
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 350
+    steps:
+      - name: Restore state from private backup repo
+        uses: actions/checkout@v4
+        with:
+          repository: dokiugit/windows-state-backup
+          ssh-key: ${{ secrets.BACKUP_REPO_SSH_KEY }}
+          path: _backup
+      - name: Install apps (idempotent)
+        shell: pwsh
+        run: |
+          if (Test-Path _backup/install.ps1) { ./_backup/install.ps1 }
+          New-Item -ItemType Directory -Force C:\state | Out-Null
+          if (Test-Path _backup/state) { Copy-Item _backup/state/* C:\state -Recurse -Force }
+      - name: Work here
+        shell: pwsh
+        run: |
+          "hello from restored state $(Get-Date -Format o)" | Out-File C:\state\last-run.txt
+          Get-Content C:\state\last-run.txt
+      - name: Backup state back (always)
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force _backup/state | Out-Null
+          Copy-Item C:\state/* _backup/state -Recurse -Force
+          cd _backup
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state
+          if (git diff --cached --quiet) { "no changes" } else {
+            git commit -m "backup state $(Get-Date -Format yyyy-MM-dd-HHmm)"
+            git push
+          }
