@@ -1,0 +1,23 @@
+name: windows-test
+"on": workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - name: Show Windows runner specs
+        shell: pwsh
+        run: |
+          $os = Get-CimInstance Win32_OperatingSystem
+          $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+          [pscustomobject]@{
+            OS = $os.Caption
+            Version = $os.Version
+            LogicalProcessors = $env:NUMBER_OF_PROCESSORS
+            CPU = $cpu.Name
+            RAM_GB = [math]::Round($os.TotalVisibleMemorySize / 1MB, 2)
+            FreeDisk_GB = [math]::Round((Get-PSDrive C).Free / 1GB, 2)
+          } | Format-List
+      - run: echo hello-windows
